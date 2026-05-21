@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo lidí</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --amber: #E8A020;
+    --amber-light: #FDF3E0;
+    --amber-mid: #F5D48A;
+    --brown: #6B3F1A;
+    --green: #4A7C59;
+    --green-light: #E8F2EC;
+    --cream: #FEF9F0;
+    --text: #2C1A0E;
+    --border: #D4882A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #f0e8d8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    gap: 16px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 22px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    letter-spacing: 0.3px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-print { background: var(--amber); color: white; box-shadow: 0 3px 10px rgba(232,160,32,0.4); }
+  .btn-shuffle { background: var(--green); color: white; box-shadow: 0 3px 10px rgba(74,124,89,0.3); }
+
+  .card {
+    background: var(--cream);
+    border-radius: 18px;
+    border: 3px solid var(--border);
+    padding: 24px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(107,63,26,0.15);
+  }
+
+  .card-header { text-align: center; margin-bottom: 20px; }
+  .card-title { font-family: 'Fredoka One', sans-serif; font-size: 36px; color: var(--brown); letter-spacing: 1px; line-height: 1; }
+  .card-subtitle { font-size: 13px; color: var(--green); font-weight: 700; margin-top: 4px; text-transform: uppercase; letter-spacing: 1.5px; }
+
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    background: var(--amber-light);
+    border-radius: 10px;
+    padding: 10px 14px;
+    border: 1.5px solid var(--amber-mid);
+  }
+  .name-label { font-weight: 800; font-size: 13px; color: var(--brown); white-space: nowrap; }
+  .name-line {
+    flex: 1;
+    border: none;
+    border-bottom: 2px solid var(--border);
+    background: transparent;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    padding: 2px 4px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .cell {
+    background: white;
+    border: 2px solid var(--amber-mid);
+    border-radius: 10px;
+    padding: 10px 8px;
+    min-height: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    gap: 6px;
+  }
+  .cell:hover { border-color: var(--amber); transform: scale(1.02); }
+  .cell.signed { background: var(--green-light); border-color: var(--green); }
+
+  .cell-text { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.4; }
+
+  .cell-sig {
+    font-size: 10px;
+    color: var(--green);
+    font-weight: 600;
+    font-style: italic;
+    border-top: 1px dashed var(--green);
+    width: 85%;
+    padding-top: 3px;
+    min-height: 14px;
+    text-align: center;
+  }
+  .cell.signed .cell-sig::before { content: "✓ podepsáno"; }
+
+  .instructions {
+    margin-top: 16px;
+    background: var(--amber-light);
+    border-radius: 10px;
+    padding: 12px 14px;
+    border-left: 4px solid var(--amber);
+  }
+  .instructions p { font-size: 12px; color: var(--brown); font-weight: 600; line-height: 1.7; }
+  .instructions strong { color: var(--green); }
+
+  .bingo-indicator {
+    display: none;
+    text-align: center;
+    margin-top: 14px;
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 28px;
+    color: var(--green);
+    animation: pop 0.4s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .bingo-indicator.show { display: block; }
+
+  @media print {
+    body { background: white; padding: 10px; }
+    .controls { display: none; }
+    .card { box-shadow: none; border: 2px solid #ccc; max-width: 100%; }
+    .cell { break-inside: avoid; }
+    .bingo-indicator { display: none !important; }
+    .name-line { border-bottom: 2px solid #999; }
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button class="btn btn-shuffle" onclick="shuffle()">🔀 Zamíchat políčka</button>
+  <button class="btn btn-print" onclick="window.print()">🖨️ Tisknout</button>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">BINGO LIDÍ</div>
+    <div class="card-subtitle">Najdi a nech podepsat</div>
+  </div>
+
+  <div class="name-row">
+    <span class="name-label">Moje jméno:</span>
+    <input class="name-line" type="text" placeholder="Napiš sem své jméno">
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="bingo-indicator" id="bingoMsg">🎉 BINGO! Celá řada! 🎉</div>
+
+  <div class="instructions">
+    <p>
+      👉 Najdi člověka, pro kterého políčko platí.<br>
+      <strong>Nech ho políčko podepsat.</strong><br>
+      Každý člověk může podepsat <strong>jedno políčko</strong>.<br>
+      Cíl: celá řada → <strong>BINGO!</strong>
+    </p>
+  </div>
+</div>
+
+<script>
+const allCells = [
+  "Jmenuje se na P",
+  "Jmenuje se na M",
+  "Má staršího sourozence",
+  "Má domácího mazlíčka",
+  "Rád/a kreslí",
+  "Hraje na nástroj",
+  "Rád/a čte",
+  "Má rád/a fotbal",
+  "Rád/a pomáhá doma",
+  "Četl/a celou Bibli",
+  "Umí plavat",
+  "Zná nazpaměť verš z Bible"
+];
+
+let order = [...allCells];
+
+function shuffle() {
+  order = [...allCells].sort(() => Math.random() - 0.5);
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  document.getElementById('bingoMsg').classList.remove('show');
+
+  order.forEach((text, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.index = i;
+    cell.innerHTML = `
+      <div class="cell-text">${text}</div>
+      <div class="cell-sig"></div>
+    `;
+    cell.addEventListener('click', () => toggleSigned(i));
+    grid.appendChild(cell);
+  });
+}
+
+function toggleSigned(i) {
+  const cell = document.querySelector(`.cell[data-index="${i}"]`);
+  cell.classList.toggle('signed');
+  checkBingo();
+}
+
+function checkBingo() {
+  const cells = document.querySelectorAll('.cell');
+  const signed = Array.from(cells).map(c => c.classList.contains('signed'));
+  // rows, columns, diagonals for 3x4
+  const lines = [
+    [0,1,2],[3,4,5],[6,7,8],[9,10,11], // řady
+    [0,3,6,9],[1,4,7,10],[2,5,8,11],   // sloupce
+  ];
+  const bingo = lines.some(line => line.every(i => signed[i]));
+  document.getElementById('bingoMsg').classList.toggle('show', bingo);
+}
+
+renderGrid();
+</script>
+</body>
+</html>
